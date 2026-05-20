@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="uz" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sarmoya - Aqlli Shaxsiy Moliya & Budjet Tracker</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Font Inter & Playfair Display -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght=0,600;0,700;0,800;1,600&display=swap" rel="stylesheet">
+    
+    <!-- Tone.js for micro-interaction sounds -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    
+    <!-- Chart.js for financial data visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #090d16; /* Deep Cosmic Dark Dark */
+            color: #f8fafc;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        
+        .serif-font {
+            font-family: 'Playfair Display', serif;
+        }
+
+        /* Glassmorphic Cards */
+        .glass-card {
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.4);
+        }
+
+        .light-mode .glass-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            box-shadow: 0 8px 32px 0 rgba(15, 23, 42, 0.05);
+        }
+
+        /* Light Mode Overrides */
+        .light-mode {
+            background: #f8fafc; /* Slate 50 */
+            color: #0f172a;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.1);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #10b981; /* Emerald */
+            border-radius: 10px;
+        }
+
+        .slide-up-anim {
+            animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col transition-colors duration-300">
+
+    <!-- HEADER BAR -->
+    <header class="glass-card sticky top-0 z-50 transition-colors duration-300 border-b border-white/5">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+            
+            <!-- Logo area -->
+            <div class="flex items-center gap-3">
+                <div class="bg-gradient-to-tr from-emerald-500 to-teal-600 text-slate-950 w-11 h-11 rounded-xl flex items-center justify-center font-black text-2xl shadow-lg shadow-emerald-500/20">
+                    <i class="fa-solid fa-wallet"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-400 to-teal-400 bg-clip-text text-transparent">Sarmoya</h1>
+                    <p class="text-[10px] text-slate-400 font-semibold tracking-wider uppercase" id="txt-sub-logo">Aqlli Shaxsiy Moliya Markazi</p>
+                </div>
+            </div>
+
+            <!-- Central Platform Stats Overview -->
+            <div class="hidden md:flex items-center gap-6 text-xs text-slate-300">
+                <div class="flex items-center gap-2 bg-emerald-500/10 px-3 py-1.5 rounded-full border border-emerald-500/20">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span class="font-bold text-emerald-400" id="stat-active-budgets">3 ta Faol Budjet</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-chart-line text-teal-400"></i>
+                    <span id="stat-savings-rate">Jamg'arma ko'rsatkichi: 42%</span>
+                </div>
+            </div>
+
+            <!-- Header Controls (Language, Theme) -->
+            <div class="flex items-center gap-3">
+                
+                <!-- Language Selector -->
+                <div class="flex bg-slate-800/80 p-1 rounded-xl border border-white/5 text-xs font-semibold">
+                    <button onclick="changeLanguage('uz')" id="lang-uz" class="px-2.5 py-1.5 rounded-lg bg-emerald-500 text-slate-950 transition-all font-bold">UZ</button>
+                    <button onclick="changeLanguage('ru')" id="lang-ru" class="px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition-all">RU</button>
+                    <button onclick="changeLanguage('en')" id="lang-en" class="px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition-all">EN</button>
+                </div>
+
+                <!-- Dark/Light Mode Button -->
+                <button onclick="toggleTheme()" class="bg-slate-800 hover:bg-slate-700 text-emerald-400 w-10 h-10 rounded-xl flex items-center justify-center transition border border-white/5 shadow-md">
+                    <i id="theme-icon" class="fa-solid fa-sun text-lg"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- REAL-TIME TOAST NOTIFICATIONS -->
+    <div id="toast-notif" class="fixed bottom-6 right-6 z-50 transform translate-y-24 opacity-0 transition-all duration-400 ease-out flex items-center gap-3 bg-slate-900 border border-emerald-500/30 text-white p-4 rounded-2xl shadow-2xl max-w-sm">
+        <div class="bg-emerald-500 text-slate-950 p-2 rounded-xl">
+            <i class="fa-solid fa-circle-check text-xl"></i>
+        </div>
+        <div>
+            <h4 class="font-bold text-sm" id="toast-title">Muvaffaqiyatli</h4>
+            <p class="text-xs text-slate-400" id="toast-body">Ma'lumotlar saqlandi</p>
+        </div>
+        <button onclick="dismissToast()" class="text-slate-400 hover:text-white ml-2"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+
+    <!-- MAIN APP WRAPPER -->
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full space-y-8">
+
+        <!-- 4-CARD HERO SUMMARY METRICS -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            
+            <!-- CARD 1: TOTAL BALANCE -->
+            <div class="glass-card rounded-2xl p-5 text-left relative overflow-hidden transition-all duration-300 hover:scale-[1.01] flex flex-col justify-between h-32">
+                <div>
+                    <div class="flex justify-between items-center text-xs text-slate-400 font-bold uppercase tracking-wider">
+                        <span id="lbl-total-balance">Umumiy Balans</span>
+                        <i class="fa-solid fa-scale-balanced text-emerald-500 text-sm"></i>
+                    </div>
+                    <h3 class="serif-font text-2xl font-black mt-2 text-white transition-colors duration-300" id="val-total-balance">0 UZS</h3>
+                </div>
+                <div class="text-[10px] text-slate-500 mt-2" id="sub-balance-info">Sizning faol jamg'armangiz darajasi</div>
+            </div>
+
+            <!-- CARD 2: MONTHLY INCOME -->
+            <div class="glass-card rounded-2xl p-5 text-left relative overflow-hidden transition-all duration-300 hover:scale-[1.01] flex flex-col justify-between h-32">
+                <div>
+                    <div class="flex justify-between items-center text-xs text-slate-400 font-bold uppercase tracking-wider">
+                        <span id="lbl-monthly-income">Daromadlar (Oylik)</span>
+                        <i class="fa-solid fa-arrow-trend-up text-emerald-400 text-sm"></i>
+                    </div>
+                    <h3 class="serif-font text-2xl font-black mt-2 text-emerald-400" id="val-monthly-income">0 UZS</h3>
+                </div>
+                <div class="text-[10px] text-slate-500 mt-2" id="sub-income-info">Foydali manbalardan jami oqim</div>
+            </div>
+
+            <!-- CARD 3: MONTHLY EXPENSES -->
+            <div class="glass-card rounded-2xl p-5 text-left relative overflow-hidden transition-all duration-300 hover:scale-[1.01] flex flex-col justify-between h-32">
+                <div>
+                    <div class="flex justify-between items-center text-xs text-slate-400 font-bold uppercase tracking-wider">
+                        <span id="lbl-monthly-expenses">Xarajatlar (Oylik)</span>
+                        <i class="fa-solid fa-arrow-trend-down text-rose-500 text-sm"></i>
+                    </div>
+                    <h3 class="serif-font text-2xl font-black mt-2 text-rose-400" id="val-monthly-expenses">0 UZS</h3>
+                </div>
+                <div class="text-[10px] text-slate-500 mt-2" id="sub-expense-info">Muntazam va kutilmagan chiqimlar</div>
+            </div>
+
+            <!-- CARD 4: BUDGET HEALTH WARNING -->
+            <div class="glass-card rounded-2xl p-5 text-left relative overflow-hidden transition-all duration-300 hover:scale-[1.01] flex flex-col justify-between h-32">
+                <div>
+                    <div class="flex justify-between items-center text-xs text-slate-400 font-bold uppercase tracking-wider">
+                        <span id="lbl-savings-box">Jamg'arma maqsadi</span>
+                        <i class="fa-solid fa-piggy-bank text-amber-500 text-sm"></i>
+                    </div>
+                    <h3 class="serif-font text-2xl font-black mt-2 text-amber-400" id="val-savings-box">0 UZS</h3>
+                </div>
+                <div class="text-[10px] text-slate-500 mt-2" id="sub-savings-info">Ushbu oydagi erkin ortgan mablag'</div>
+            </div>
+
+        </section>
+
+        <!-- MAIN LAYOUT GRID: Left (Visual Analytics & History), Right (Budget limits & Add transactions) -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+            
+            <!-- LEFT PANEL: Visual Chart Analytics & Transaction List (Span 2) -->
+            <div class="lg:col-span-2 space-y-6">
+                
+                <!-- Chart Analytics Dashboard -->
+                <div class="glass-card rounded-3xl p-6 text-left transition-colors duration-300">
+                    <div class="flex justify-between items-center mb-6">
+                        <div>
+                            <span class="text-xs text-emerald-400 font-bold uppercase tracking-widest block" id="lbl-visual-badge">Moliya tahlili</span>
+                            <h3 class="serif-font text-xl font-bold text-white transition-colors duration-300" id="lbl-analytics-title">Tranzaksiyalar Statistikasi</h3>
+                        </div>
+                        <div class="flex gap-2 text-xs">
+                            <button onclick="toggleChartType('bar')" id="btn-chart-bar" class="bg-emerald-500 text-slate-950 font-bold px-3 py-1.5 rounded-lg transition">Bar</button>
+                            <button onclick="toggleChartType('line')" id="btn-chart-line" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold px-3 py-1.5 rounded-lg transition">Line</button>
+                        </div>
+                    </div>
+
+                    <!-- Double Chart Canvas Row -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+                        <!-- Left-side Big comparison chart -->
+                        <div class="md:col-span-2 h-64 relative">
+                            <canvas id="trendChart"></canvas>
+                        </div>
+                        <!-- Right-side Category Breakdown Pie Chart -->
+                        <div class="h-64 relative flex flex-col justify-center items-center">
+                            <span class="text-[10px] text-slate-400 font-bold uppercase mb-2 block text-center" id="lbl-cat-donut-title">Kategoriyalar nisbati</span>
+                            <div class="w-full h-48 relative">
+                                <canvas id="donutChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Transaction Manager & History Panel -->
+                <div class="glass-card rounded-3xl p-6 text-left transition-colors duration-300">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                        <div>
+                            <h3 class="serif-font text-xl font-bold text-white transition-colors duration-300" id="lbl-history-title">Tranzaksiyalar tarixi</h3>
+                            <p class="text-xs text-slate-400" id="lbl-history-desc">Siz kiritgan daromadlar va xarajatlar ro'yxati</p>
+                        </div>
+                        
+                        <!-- Filter Actions -->
+                        <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+                            <select id="filter-type" onchange="renderTransactions()" class="bg-slate-800 text-xs text-white border border-white/5 rounded-lg px-2.5 py-1.5 outline-none focus:border-emerald-500">
+                                <option value="all" id="opt-all-trans">Barcha operatsiyalar</option>
+                                <option value="income" id="opt-incomes">Faqat daromadlar</option>
+                                <option value="expense" id="opt-expenses">Faqat xarajatlar</option>
+                            </select>
+                            <button onclick="exportTransactionsCSV()" class="bg-slate-800 hover:bg-slate-700 text-xs text-emerald-400 border border-emerald-500/20 rounded-lg px-3 py-1.5 transition flex items-center gap-1.5 font-bold">
+                                <i class="fa-solid fa-file-csv"></i>
+                                <span id="btn-export">Eksport CSV</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- List Container -->
+                    <div class="overflow-x-auto">
+                        <ul id="transactions-container" class="space-y-2.5 max-h-96 overflow-y-auto pr-1">
+                            <!-- Dynamic Content populated via JavaScript -->
+                        </ul>
+                        <!-- Empty visual state fallback -->
+                        <div id="transactions-empty" class="hidden text-center py-10 space-y-2">
+                            <i class="fa-solid fa-receipt text-slate-600 text-4xl"></i>
+                            <p class="text-sm text-slate-500" id="lbl-no-transactions">Sizda hali hech qanday moliyaviy tranzaksiyalar mavjud emas.</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- RIGHT PANEL: Add transaction form & Category Budget Caps -->
+            <div class="space-y-6">
+                
+                <!-- Quick add transaction form card -->
+                <div class="glass-card rounded-3xl p-6 text-left transition-colors duration-300">
+                    <h3 class="serif-font text-lg font-bold text-white mb-4 flex items-center gap-2 transition-colors duration-300">
+                        <i class="fa-solid fa-plus-minus text-emerald-500"></i>
+                        <span id="lbl-quick-add-title">Yangi tranzaksiya</span>
+                    </h3>
+
+                    <!-- HTML Form container -->
+                    <div class="space-y-4">
+                        
+                        <!-- Toggle transaction type -->
+                        <div class="grid grid-cols-2 bg-slate-800/80 p-1 rounded-xl border border-white/5 text-xs font-semibold">
+                            <button onclick="setFormType('income')" id="form-type-income" class="px-2 py-2 rounded-lg bg-emerald-500 text-slate-950 font-bold transition-all">
+                                <i class="fa-solid fa-arrow-trend-up mr-1"></i> <span id="btn-form-income">Daromad</span>
+                            </button>
+                            <button onclick="setFormType('expense')" id="form-type-expense" class="px-2 py-2 rounded-lg text-slate-400 hover:text-white transition-all">
+                                <i class="fa-solid fa-arrow-trend-down mr-1"></i> <span id="btn-form-expense">Xarajat</span>
+                            </button>
+                        </div>
+
+                        <!-- Amount selector field -->
+                        <div class="space-y-1">
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wide" id="lbl-form-amount">Summa (UZS)</label>
+                            <div class="relative">
+                                <span class="absolute left-4 top-3 text-slate-500 font-bold text-sm">UZS</span>
+                                <input type="number" id="inp-amount" placeholder="Masalan: 50000" class="w-full bg-slate-800 border border-white/10 rounded-xl py-2.5 pl-14 pr-4 outline-none text-sm font-semibold text-white focus:border-emerald-500 transition">
+                            </div>
+                        </div>
+
+                        <!-- Category Selector -->
+                        <div class="space-y-1">
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wide" id="lbl-form-cat">Kategoriya</label>
+                            <select id="inp-category" class="w-full bg-slate-800 border border-white/10 rounded-xl py-2.5 px-4 outline-none text-sm font-medium text-white focus:border-emerald-500 transition">
+                                <!-- Populated dynamically by JS -->
+                            </select>
+                        </div>
+
+                        <!-- Short note & Description -->
+                        <div class="space-y-1">
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wide" id="lbl-form-note">Tavsif (Eslatma)</label>
+                            <input type="text" id="inp-note" placeholder="Masalan: Bozorlik, Oylik maosh..." class="w-full bg-slate-800 border border-white/10 rounded-xl py-2.5 px-4 outline-none text-sm font-medium text-white focus:border-emerald-500 transition">
+                        </div>
+
+                        <!-- Custom Date -->
+                        <div class="space-y-1">
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wide" id="lbl-form-date">Sana</label>
+                            <input type="date" id="inp-date" class="w-full bg-slate-800 border border-white/10 rounded-xl py-2.5 px-4 outline-none text-sm font-medium text-white focus:border-emerald-500 transition">
+                        </div>
+
+                        <!-- Submit action button -->
+                        <button onclick="addNewTransaction()" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black py-3 rounded-xl shadow-lg shadow-emerald-500/10 active:scale-[0.98] transition flex items-center justify-center gap-2 text-sm mt-2">
+                            <i class="fa-solid fa-circle-plus"></i>
+                            <span id="btn-add-trans">Operatsiyani qo'shish</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Budget Limits & Category Caps Progress bars -->
+                <div class="glass-card rounded-3xl p-6 text-left transition-colors duration-300">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="serif-font text-lg font-bold text-white flex items-center gap-2 transition-colors duration-300">
+                            <i class="fa-solid fa-bullseye text-emerald-500"></i>
+                            <span id="lbl-budget-caps-title">Oylik budjet limitlari</span>
+                        </h3>
+                        <button onclick="openSetBudgetModal()" class="text-[10px] text-emerald-400 hover:underline font-bold" id="btn-adjust-budgets">Limitlarni o'zgartirish</button>
+                    </div>
+
+                    <!-- Budget Progress list -->
+                    <div id="budget-caps-container" class="space-y-4">
+                        <!-- Populated dynamically via JS -->
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- SMART SAVINGS GOAL SIMULATOR SECTION (INVESTING/COMPOUND INTERACTION) -->
+        <section class="glass-card rounded-3xl p-6 sm:p-8 text-left transition-colors duration-300">
+            <div class="mb-6">
+                <span class="text-xs text-emerald-400 font-bold uppercase tracking-widest block" id="lbl-sim-badge">Aqlli moliya laboratoriyasi</span>
+                <h3 class="serif-font text-2xl font-bold text-white transition-colors duration-300" id="lbl-sim-title">Orzular va Jamg'armalar Simulyatori</h3>
+                <p class="text-xs text-slate-400 mt-1" id="lbl-sim-desc">Maqsadingiz sari qanchalik tez yetishishingiz va pullaringizning yillik o'sish hisob-kitobini o'rganing.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+                
+                <!-- Inputs column -->
+                <div class="space-y-4">
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider" id="lbl-sim-goal-name">Maqsad nomi</label>
+                        <input type="text" id="sim-goal-name" value="Tesla Model Y" class="w-full bg-slate-800/80 border border-white/10 rounded-xl py-3 px-4 outline-none text-sm text-white focus:border-emerald-500 transition">
+                    </div>
+                    
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider" id="lbl-sim-target">Maqsad summasi (UZS)</label>
+                        <input type="number" id="sim-target-amount" value="380000000" class="w-full bg-slate-800/80 border border-white/10 rounded-xl py-3 px-4 outline-none text-sm text-white focus:border-emerald-500 transition" oninput="calculateSavingsSimulator()">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="space-y-1">
+                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider" id="lbl-sim-monthly">Oylik jamg'arma</label>
+                            <input type="number" id="sim-monthly-save" value="8000000" class="w-full bg-slate-800/80 border border-white/10 rounded-xl py-3 px-4 outline-none text-sm text-white focus:border-emerald-500 transition" oninput="calculateSavingsSimulator()">
+                        </div>
+                        <div class="space-y-1">
+                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider" id="lbl-sim-rate">Yillik foiz % (Simulyatsiya)</label>
+                            <input type="number" id="sim-annual-rate" value="12" class="w-full bg-slate-800/80 border border-white/10 rounded-xl py-3 px-4 outline-none text-sm text-white focus:border-emerald-500 transition" oninput="calculateSavingsSimulator()">
+                        </div>
+                    </div>
+
+                    <div class="bg-emerald-500/10 border border-emerald-500/20 rounded-2xl p-4 flex gap-3 text-xs text-emerald-400">
+                        <i class="fa-solid fa-graduation-cap text-lg"></i>
+                        <span id="txt-sim-note">Ushbu simulyator murakkab foiz (compound interest) formulasidan foydalangan holda yillik reinvestitsiya imkoniyatlarini hisoblab beradi.</span>
+                    </div>
+                </div>
+
+                <!-- Outputs and Visual Progress simulation column -->
+                <div class="lg:col-span-2 space-y-6">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="bg-slate-950/40 p-4 rounded-2xl border border-white/5 space-y-1">
+                            <span class="text-[10px] text-slate-500 font-bold uppercase" id="lbl-sim-res-months">Zarur bo'lgan muddat</span>
+                            <h4 class="text-xl font-black text-white" id="sim-res-time">-- oy ( -- yil )</h4>
+                        </div>
+                        <div class="bg-slate-950/40 p-4 rounded-2xl border border-white/5 space-y-1">
+                            <span class="text-[10px] text-slate-500 font-bold uppercase" id="lbl-sim-res-interest">Jamg'arilgan sof foyda</span>
+                            <h4 class="text-xl font-black text-emerald-400" id="sim-res-earned">-- UZS</h4>
+                        </div>
+                        <div class="bg-slate-950/40 p-4 rounded-2xl border border-white/5 space-y-1">
+                            <span class="text-[10px] text-slate-500 font-bold uppercase" id="lbl-sim-res-total">Jami mablag'ingiz</span>
+                            <h4 class="text-xl font-black text-amber-500" id="sim-res-total-val">-- UZS</h4>
+                        </div>
+                    </div>
+
+                    <!-- Timeline representation bar chart -->
+                    <div class="bg-slate-950/30 p-4 rounded-2xl border border-white/5">
+                        <p class="text-[10px] text-slate-400 font-bold uppercase mb-3" id="lbl-sim-graph-title">Jamg'arma va kapitalingiz o'sish traektoriyasi</p>
+                        <div class="h-44 relative">
+                            <canvas id="simChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- LIMIT SETTING MODAL -->
+    <div id="budget-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm opacity-0 pointer-events-none transition-all duration-300">
+        <div class="glass-card max-w-md w-full rounded-3xl p-6 mx-4 space-y-4 border border-white/10 text-left">
+            <div class="flex justify-between items-center pb-3 border-b border-white/10">
+                <h4 class="serif-font text-lg font-bold text-white" id="lbl-modal-title">Budjet limitlarini tahrirlash</h4>
+                <button onclick="closeBudgetModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            
+            <div id="modal-inputs-container" class="space-y-3 max-h-96 overflow-y-auto pr-1">
+                <!-- Dynamically populated per category -->
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 pt-2">
+                <button onclick="closeBudgetModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-2.5 rounded-xl transition text-sm" id="btn-modal-cancel">Bekor qilish</button>
+                <button onclick="saveBudgetLimits()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black py-2.5 rounded-xl transition text-sm" id="btn-modal-save">Saqlash</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER SECTION -->
+    <footer class="glass-card mt-12 transition-colors duration-300 border-t border-white/5 py-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-3 gap-8 text-left">
+            
+            <!-- Branding and description -->
+            <div class="space-y-3">
+                <div class="flex items-center gap-3">
+                    <div class="bg-gradient-to-tr from-emerald-500 to-teal-600 text-slate-950 w-9 h-9 rounded-xl flex items-center justify-center font-black text-xl">
+                        <i class="fa-solid fa-wallet text-sm"></i>
+                    </div>
+                    <span class="text-lg font-bold text-white">Sarmoya</span>
+                </div>
+                <p class="text-xs text-slate-400 leading-relaxed" id="footer-about">
+                    Ushbu platforma moliyaviy barqarorlikka intiluvchilar uchun mo'ljallangan mustaqil shaxsiy budjet kalkulyatori va sarmoyalar tahlili muhitidir. Hamma ma'lumotlar xavfsiz tarzda local-storage tizimingizda qoladi.
+                </p>
+                <p class="text-[9px] text-slate-500 font-bold uppercase">&copy; 2026 Sarmoya Hub. Hamma huquqlar simulyatsiya qilingan.</p>
+            </div>
+
+            <!-- Useful Quick Links -->
+            <div class="space-y-3">
+                <h5 class="font-bold text-xs text-white uppercase tracking-wider" id="footer-links-title">Muhim havolalar</h5>
+                <ul class="text-xs text-slate-400 space-y-2">
+                    <li><a href="#" class="hover:text-emerald-400 transition" id="f-link-dash">Boshqaruv paneli</a></li>
+                    <li><a href="#" class="hover:text-emerald-400 transition" id="f-link-stats">Grafikli tahlil moduli</a></li>
+                    <li><a href="https://chartjs.org" target="_blank" class="hover:text-emerald-400 transition">Chart.js kutubxonasi</a></li>
+                    <li><a href="https://tonejs.github.io" target="_blank" class="hover:text-emerald-400 transition">Tone.js Web-Audio API</a></li>
+                </ul>
+            </div>
+
+            <!-- Developer Support context -->
+            <div class="space-y-3">
+                <h5 class="font-bold text-xs text-white uppercase tracking-wider" id="footer-contact-title">Qo'llab-quvvatlash & Xavfsizlik</h5>
+                <p class="text-xs text-slate-400" id="footer-contact-desc">Platformamiz ma'lumotlaringizni hech qanday serverlarga uzatmaydi. Biz bilan bog'lanish uchun:</p>
+                <div class="flex items-center gap-3 bg-slate-800/80 p-3 rounded-2xl border border-white/5">
+                    <i class="fa-solid fa-shield-halved text-emerald-500 text-lg"></i>
+                    <div class="text-xs">
+                        <p class="text-slate-500 font-bold uppercase">XAVFSIZLIK SIMULYATORI</p>
+                        <a href="mailto:security@sarmoya.uz" class="font-bold text-white hover:underline">security@sarmoya.uz</a>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </footer>
+
+    <!-- App Logic & Core State Machine Script -->
+    <script>
+        // Multi-language Translation Dictionaries
+        const translations = {
+            'uz': {
+                'txt-sub-logo': "Aqlli Shaxsiy Moliya Markazi",
+                'stat-active-budgets': "3 ta Faol Budjet",
+                'stat-savings-rate': "Jamg'arma ko'rsatkichi: 42%",
+                'lbl-total-balance': "Umumiy Balans",
+                'sub-balance-info': "Sizning faol jamg'armangiz darajasi",
+                'lbl-monthly-income': "Daromadlar (Oylik)",
+                'sub-income-info': "Foydali manbalardan jami oqim",
+                'lbl-monthly-expenses': "Xarajatlar (Oylik)",
+                'sub-expense-info': "Muntazam va kutilmagan chiqimlar",
+                'lbl-savings-box': "Jamg'arma maqsadi",
+                'sub-savings-info': "Ushbu oydagi erkin ortgan mablag'",
+                'lbl-visual-badge': "Moliya tahlili",
+                'lbl-analytics-title': "Tranzaksiyalar Statistikasi",
+                'lbl-cat-donut-title': "Kategoriyalar nisbati",
+                'lbl-history-title': "Tranzaksiyalar tarixi",
+                'lbl-history-desc': "Siz kiritgan daromadlar va xarajatlar ro'yxati",
+                'opt-all-trans': "Barcha operatsiyalar",
+                'opt-incomes': "Faqat daromadlar",
+                'opt-expenses': "Faqat xarajatlar",
+                'btn-export': "Eksport CSV",
+                'lbl-no-transactions': "Sizda hali hech qanday moliyaviy tranzaksiyalar mavjud emas.",
+                'lbl-quick-add-title': "Yangi tranzaksiya",
+                'btn-form-income': "Daromad",
+                'btn-form-expense': "Xarajat",
+                'lbl-form-amount': "Summa (UZS)",
+                'lbl-form-cat': "Kategoriya",
+                'lbl-form-note': "Tavsif (Eslatma)",
+                'lbl-form-date': "Sana",
+                'btn-add-trans': "Operatsiyani qo'shish",
+                'lbl-budget-caps-title': "Oylik budjet limitlari",
+                'btn-adjust-budgets': "Limitlarni o'zgartirish",
+                'lbl-sim-badge': "Aqlli moliya laboratoriyasi",
+                'lbl-sim-title': "Orzular va Jamg'armalar Simulyatori",
+                'lbl-sim-desc': "Maqsadingiz sari qanchalik tez yetishishingiz va pullaringizning yillik o'sish hisob-kitobini o'rganing.",
+                'lbl-sim-goal-name': "Maqsad nomi",
+                'lbl-sim-target': "Maqsad summasi (UZS)",
+                'lbl-sim-monthly': "Oylik jamg'arma",
+                'lbl-sim-rate': "Yillik foiz % (Simulyatsiya)",
+                'txt-sim-note': "Ushbu simulyator murakkab foiz (compound interest) formulasidan foydalangan holda yillik reinvestitsiya imkoniyatlarini hisoblab beradi.",
+                'lbl-sim-res-months': "Zarur bo'lgan muddat",
+                'lbl-sim-res-interest': "Jamg'arilgan sof foyda",
+                'lbl-sim-res-total': "Jami mablag'ingiz",
+                'lbl-sim-graph-title': "Jamg'arma va kapitalingiz o'sish traektoriyasi",
+                'lbl-modal-title': "Budjet limitlarini tahrirlash",
+                'btn-modal-cancel': "Bekor qilish",
+                'btn-modal-save': "Saqlash",
+                'footer-about': "Ushbu platforma moliyaviy barqarorlikka intiluvchilar uchun mo'ljallangan mustaqil shaxsiy budjet kalkulyatori va sarmoyalar tahlili muhitidir. Hamma ma'lumotlar xavfsiz tarzda local-storage tizimingizda qoladi.",
+                'footer-links-title': "Muhim havolalar",
+                'f-link-dash': "Boshqaruv paneli",
+                'f-link-stats': "Grafikli tahlil moduli",
+                'footer-contact-title': "Qo'llab-quvvatlash & Xavfsizlik",
+                'footer-contact-desc': "Platformamiz ma'lumotlaringizni hech qanday serverlarga uzatmaydi. Biz bilan bog'lanish uchun:"
+            },
+            'ru': {
+                'txt-sub-logo': "Умный Центр Личных Финансов",
+                'stat-active-budgets': "3 Активных Бюджета",
+                'stat-savings-rate': "Норма сбережений: 42%",
+                'lbl-total-balance': "Общий Баланс",
+                'sub-balance-info': "Уровень вашего активного сбережения",
+                'lbl-monthly-income': "Доходы (Месяц)",
+                'sub-income-info': "Общий приток из полезных источников",
+                'lbl-monthly-expenses': "Расходы (Месяц)",
+                'sub-expense-info': "Регулярные и непредвиденные расходы",
+                'lbl-savings-box': "Цель сбережений",
+                'sub-savings-info': "Свободные средства, накопленные за месяц",
+                'lbl-visual-badge': "Финансовый анализ",
+                'lbl-analytics-title': "Статистика Транзакций",
+                'lbl-cat-donut-title': "Соотношение категорий",
+                'lbl-history-title': "История транзакций",
+                'lbl-history-desc': "Список введенных вами доходов и расходов",
+                'opt-all-trans': "Все операции",
+                'opt-incomes': "Только доходы",
+                'opt-expenses': "Только расходы",
+                'btn-export': "Экспорт CSV",
+                'lbl-no-transactions': "У вас пока нет финансовых транзакций.",
+                'lbl-quick-add-title': "Новая транзакция",
+                'btn-form-income': "Доход",
+                'btn-form-expense': "Расход",
+                'lbl-form-amount': "Сумма (UZS)",
+                'lbl-form-cat': "Категория",
+                'lbl-form-note': "Описание (Заметка)",
+                'lbl-form-date': "Дата",
+                'btn-add-trans': "Добавить операцию",
+                'lbl-budget-caps-title': "Месячные лимиты бюджета",
+                'btn-adjust-budgets': "Изменить лимиты",
+                'lbl-sim-badge': "Умная финансовая лаборатория",
+                'lbl-sim-title': "Симулятор Мечты и Сбережений",
+                'lbl-sim-desc': "Узнайте, как быстро вы достигнете своей цели и рассчитайте годовой рост ваших денег.",
+                'lbl-sim-goal-name': "Название цели",
+                'lbl-sim-target': "Сумма цели (UZS)",
+                'lbl-sim-monthly': "Ежемесячные сбережения",
+                'lbl-sim-rate': "Годовой % (Симуляция)",
+                'txt-sim-note': "Этот симулятор рассчитывает возможности ежегодного реинвестирования с использованием формулы сложного процента.",
+                'lbl-sim-res-months': "Необходимый срок",
+                'lbl-sim-res-interest': "Накопленная чистая прибыль",
+                'lbl-sim-res-total': "Всего ваших средств",
+                'lbl-sim-graph-title': "Траектория роста сбережений и капитала",
+                'lbl-modal-title': "Редактировать лимиты бюджета",
+                'btn-modal-cancel': "Отмена",
+                'btn-modal-save': "Сохранить",
+                'footer-about': "Эта платформа представляет собой независимый калькулятор личного бюджета и среду анализа инвестиций для тех, кто стремится к финансовой стабильности. Все данные надежно хранятся в вашем локальном хранилище.",
+                'footer-links-title': "Важные ссылки",
+                'f-link-dash': "Панель управления",
+                'f-link-stats': "Модуль графического анализа",
+                'footer-contact-title': "Поддержка и безопасность",
+                'footer-contact-desc': "Наша платформа не передает ваши данные ни на какие серверы. Для связи с нами:"
+            },
+            'en': {
+                'txt-sub-logo': "Smart Personal Finance Hub",
+                'stat-active-budgets': "3 Active Budgets",
+                'stat-savings-rate': "Savings Rate: 42%",
+                'lbl-total-balance': "Total Balance",
+                'sub-balance-info': "Your active savings level",
+                'lbl-monthly-income': "Income (Monthly)",
+                'sub-income-info': "Total inflow from profitable sources",
+                'lbl-monthly-expenses': "Expenses (Monthly)",
+                'sub-expense-info': "Regular and unexpected expenses",
+                'lbl-savings-box': "Savings Goal",
+                'sub-savings-info': "Free funds increased this month",
+                'lbl-visual-badge': "Financial Analytics",
+                'lbl-analytics-title': "Transaction Statistics",
+                'lbl-cat-donut-title': "Category Ratio",
+                'lbl-history-title': "Transaction History",
+                'lbl-history-desc': "List of incomes and expenses you entered",
+                'opt-all-trans': "All Operations",
+                'opt-incomes': "Incomes Only",
+                'opt-expenses': "Expenses Only",
+                'btn-export': "Export CSV",
+                'lbl-no-transactions': "You do not have any financial transactions yet.",
+                'lbl-quick-add-title': "New Transaction",
+                'btn-form-income': "Income",
+                'btn-form-expense': "Expense",
+                'lbl-form-amount': "Amount (UZS)",
+                'lbl-form-cat': "Category",
+                'lbl-form-note': "Description (Note)",
+                'lbl-form-date': "Date",
+                'btn-add-trans': "Add Transaction",
+                'lbl-budget-caps-title': "Monthly Budget Limits",
+                'btn-adjust-budgets': "Adjust Limits",
+                'lbl-sim-badge': "Smart Finance Lab",
+                'lbl-sim-title': "Dreams & Savings Simulator",
+                'lbl-sim-desc': "Explore how fast you can reach your goal and calculate the annual growth of your money.",
+                'lbl-sim-goal-name': "Goal Name",
+                'lbl-sim-target': "Target Amount (UZS)",
+                'lbl-sim-monthly': "Monthly Savings",
+                'lbl-sim-rate': "Annual Rate % (Simulation)",
+                'txt-sim-note': "This simulator calculates annual reinvestment opportunities using the compound interest formula.",
+                'lbl-sim-res-months': "Required Period",
+                'lbl-sim-res-interest': "Accumulated Net Profit",
+                'lbl-sim-res-total': "Total Funds",
+                'lbl-sim-graph-title': "Growth Trajectory of Savings & Capital",
+                'lbl-modal-title': "Edit Budget Limits",
+                'btn-modal-cancel': "Cancel",
+                'btn-modal-save': "Save Changes",
+                'footer-about': "This platform is an independent personal budget calculator and investment analysis environment for financial stability seekers. All data remains securely in your local storage.",
+                'footer-links-title': "Important Links",
+                'f-link-dash': "Dashboard",
+                'f-link-stats': "Graphical Analysis Module",
+                'footer-contact-title': "Support & Security",
+                'footer-contact-desc': "Our platform does not transfer your data to any servers. To contact us:"
+            }
+        };
+
+        // App Categories State
+        const categories = {
+            income: ["Maosh", "Frilans", "Sarmoya foydasi", "Boshqa"],
+            expense: ["Oziq-ovqat", "Transport", "Ijara/Kommunal", "Ko'ngilochar", "Kiyim-kechak", "Boshqa"]
+        };
+
+        // Core State Machine Variables
+        let currentLang = localStorage.getItem('sarmoya_lang') || 'uz';
+        let isDarkMode = localStorage.getItem('sarmoya_theme') !== 'light';
+        let currentFormType = 'income'; // income or expense
+        let currentChartType = 'bar'; // bar or line
+
+        let transactions = JSON.parse(localStorage.getItem('sarmoya_trans')) || [];
+        let budgetLimits = JSON.parse(localStorage.getItem('sarmoya_budgets')) || {
+            "Oziq-ovqat": 2000000,
+            "Transport": 800000,
+            "Ijara/Kommunal": 3000000,
+            "Ko'ngilochar": 1000000,
+            "Kiyim-kechak": 1500000,
+            "Boshqa": 1000000
+        };
+
+        // Global Chart Handles
+        let trendChartObj = null;
+        let donutChartObj = null;
+        let simChartObj = null;
+
+        // Sound Engine Function using Tone.js
+        function playInteractionSound(type) {
+            try {
+                const synth = new Tone.Synth().toDestination();
+                if (type === 'success') {
+                    synth.triggerAttackRelease("C5", "8n", Tone.now());
+                    synth.triggerAttackRelease("E5", "8n", Tone.now() + 0.1);
+                } else if (type === 'click') {
+                    synth.triggerAttackRelease("G4", "16n");
+                } else if (type === 'warning') {
+                    synth.triggerAttackRelease("F#4", "8n");
+                }
+            } catch (e) {
+                // AudioContext blocker fallback
+            }
+        }
+
+        // Initialize App
+        window.addEventListener('DOMContentLoaded', () => {
+            // Apply theme
+            if (!isDarkMode) document.body.classList.add('light-mode');
+            updateThemeUI();
+            
+            // Set date inputs
+            document.getElementById('inp-date').valueAsDate = new Date();
+            
+            // Load setup
+            changeLanguage(currentLang);
+            populateCategoryDropdown();
+            recalculateFinances();
+            calculateSavingsSimulator();
+        });
+
+        // Theme Switcher Machine
+        function toggleTheme() {
+            isDarkMode = !isDarkMode;
+            localStorage.setItem('sarmoya_theme', isDarkMode ? 'dark' : 'light');
+            document.body.classList.toggle('light-mode', !isDarkMode);
+            updateThemeUI();
+            playInteractionSound('click');
+            initCharts(); // Re-render charts with correct color modes
+        }
+
+        function updateThemeUI() {
+            const icon = document.getElementById('theme-icon');
+            if (isDarkMode) {
+                icon.className = "fa-solid fa-sun text-lg";
+            } else {
+                icon.className = "fa-solid fa-moon text-lg";
+            }
+        }
+
+        // Translation Processor
+        function changeLanguage(lang) {
+            currentLang = lang;
+            localStorage.setItem('sarmoya_lang', lang);
+
+            // Update UI Active State Buttons
+            ['uz', 'ru', 'en'].forEach(l => {
+                const btn = document.getElementById(`lang-${l}`);
+                if (l === lang) {
+                    btn.className = "px-2.5 py-1.5 rounded-lg bg-emerald-500 text-slate-950 transition-all font-bold";
+                } else {
+                    btn.className = "px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition-all";
+                }
+            });
+
+            // Dictionary Replacement Loop
+            const dict = translations[lang];
+            for (let id in dict) {
+                const element = document.getElementById(id);
+                if (element) {
+                    if (element.tagName === 'SPAN' || element.tagName === 'H3' || element.tagName === 'H4' || element.tagName === 'P' || element.tagName === 'OPTION' || element.tagName === 'BUTTON' || element.tagName === 'LABEL' || element.tagName === 'H5') {
+                        element.innerText = dict[id];
+                    }
+                }
+            }
+            renderTransactions();
+            renderBudgetCaps();
+        }
+
+        // Dynamic Form Logic
+        function populateCategoryDropdown() {
+            const select = document.getElementById('inp-category');
+            select.innerHTML = '';
+            categories[currentFormType].forEach(cat => {
+                const opt = document.createElement('option');
+                opt.value = cat;
+                opt.innerText = cat;
+                select.appendChild(opt);
+            });
+        }
+
+        function setFormType(type) {
+            currentFormType = type;
+            playInteractionSound('click');
+            
+            const btnInc = document.getElementById('form-type-income');
+            const btnExp = document.getElementById('form-type-expense');
+
+            if (type === 'income') {
+                btnInc.className = "px-2 py-2 rounded-lg bg-emerald-500 text-slate-950 font-bold transition-all";
+                btnExp.className = "px-2 py-2 rounded-lg text-slate-400 hover:text-white transition-all";
+            } else {
+                btnExp.className = "px-2 py-2 rounded-lg bg-emerald-500 text-slate-950 font-bold transition-all";
+                btnInc.className = "px-2 py-2 rounded-lg text-slate-400 hover:text-white transition-all";
+            }
+            populateCategoryDropdown();
+        }
+
+        // Core Financial Transaction Math Engine
+        function addNewTransaction() {
+            const amt = parseFloat(document.getElementById('inp-amount').value);
+            const cat = document.getElementById('inp-category').value;
+            const note = document.getElementById('inp-note').value.trim();
+            const date = document.getElementById('inp-date').value;
+
+            if (!amt || amt <= 0 || !cat || !date) {
+                showToast("Xatolik / Ошибка / Error", "Barcha maydonlarni to'g'ri to'ldiring", "warning");
+                return;
+            }
+
+            const transItem = {
+                id: Date.now(),
+                type: currentFormType,
+                amount: amt,
+                category: cat,
+                note: note || cat,
+                date: date
+            };
+
+            transactions.unshift(transItem);
+            localStorage.setItem('sarmoya_trans', JSON.stringify(transactions));
+            
+            // Clean inputs
+            document.getElementById('inp-amount').value = '';
+            document.getElementById('inp-note').value = '';
+            
+            playInteractionSound('success');
+            showToast("Muvaffaqiyatli", "Tranzaksiya muvaffaqiyatli qo'shildi");
+            recalculateFinances();
+        }
+
+        function deleteTransaction(id) {
+            transactions = transactions.filter(t => t.id !== id);
+            localStorage.setItem('sarmoya_trans', JSON.stringify(transactions));
+            playInteractionSound('warning');
+            recalculateFinances();
+        }
+
+        function recalculateFinances() {
+            let totalBalance = 0;
+            let monthlyIncome = 0;
+            let monthlyExpense = 0;
+            let savingsGoal = 0;
+
+            transactions.forEach(t => {
+                if (t.type === 'income') {
+                    totalBalance += t.amount;
+                    monthlyIncome += t.amount; // Simple total representation
+                } else {
+                    totalBalance -= t.amount;
+                    monthlyExpense += t.amount;
+                }
+            });
+
+            savingsGoal = monthlyIncome - monthlyExpense;
+            if (savingsGoal < 0) savingsGoal = 0;
+
+            // Update UI metrics
+            document.getElementById('val-total-balance').innerText = totalBalance.toLocaleString() + " UZS";
+            document.getElementById('val-monthly-income').innerText = monthlyIncome.toLocaleString() + " UZS";
+            document.getElementById('val-monthly-expenses').innerText = monthlyExpense.toLocaleString() + " UZS";
+            document.getElementById('val-savings-box').innerText = savingsGoal.toLocaleString() + " UZS";
+
+            // Active budgets dynamic text indicator
+            const activeBudgetCount = Object.keys(budgetLimits).length;
+            const rate = monthlyIncome > 0 ? Math.round((savingsGoal / monthlyIncome) * 100) : 0;
+            
+            document.getElementById('stat-active-budgets').innerText = `${activeBudgetCount} ${translations[currentLang]['stat-active-budgets'] || 'ta Faol Budjet'}`;
+            document.getElementById('stat-savings-rate').innerText = `${translations[currentLang]['stat-savings-rate'] || "Jamg'arma ko'rsatkichi: "}${rate}%`;
+
+            renderTransactions();
+            renderBudgetCaps();
+            initCharts();
+        }
+
+        // DOM List Renderers
+        function renderTransactions() {
+            const container = document.getElementById('transactions-container');
+            const fallback = document.getElementById('transactions-empty');
+            const filterValue = document.getElementById('filter-type').value;
+
+            container.innerHTML = '';
+            
+            const filtered = transactions.filter(t => {
+                if (filterValue === 'all') return true;
+                return t.type === filterValue;
+            });
+
+            if (filtered.length === 0) {
+                fallback.classList.remove('hidden');
+                return;
+            } else {
+                fallback.classList.add('hidden');
+            }
+
+            filtered.forEach(t => {
+                const li = document.createElement('li');
+                li.className = "flex items-center justify-between p-3 rounded-xl border border-white/5 bg-slate-900/30 backdrop-blur slide-up-anim text-slate-200 hover:bg-slate-800/40 transition";
+                
+                const isInc = t.type === 'income';
+                const iconClass = isInc ? "fa-solid fa-arrow-trend-up text-emerald-400 bg-emerald-500/10" : "fa-solid fa-arrow-trend-down text-rose-400 bg-rose-500/10";
+                
+                li.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-lg flex items-center justify-center text-sm ${iconClass}"></div>
+                        <div>
+                            <p class="font-bold text-sm text-white">${t.note}</p>
+                            <p class="text-[10px] text-slate-500 font-semibold">${t.date} &bull; ${t.category}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="font-bold text-sm ${isInc ? 'text-emerald-400' : 'text-rose-400'}">
+                            ${isInc ? '+' : '-'}${t.amount.toLocaleString()} UZS
+                        </span>
+                        <button onclick="deleteTransaction(${t.id})" class="text-slate-600 hover:text-rose-400 transition text-xs p-1"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                `;
+                container.appendChild(li);
+            });
+        }
+
+        function renderBudgetCaps() {
+            const container = document.getElementById('budget-caps-container');
+            container.innerHTML = '';
+
+            // Calculate current consumption limits based on transactions
+            const spendingMap = {};
+            categories.expense.forEach(c => spendingMap[c] = 0);
+            
+            transactions.forEach(t => {
+                if (t.type === 'expense' && spendingMap[t.category] !== undefined) {
+                    spendingMap[t.category] += t.amount;
+                }
+            });
+
+            for (let cat in budgetLimits) {
+                const limit = budgetLimits[cat];
+                const spent = spendingMap[cat] || 0;
+                let pct = limit > 0 ? Math.round((spent / limit) * 100) : 0;
+                if (pct > 100) pct = 100;
+
+                const progressColor = pct >= 90 ? 'bg-rose-500' : pct >= 70 ? 'bg-amber-500' : 'bg-emerald-500';
+
+                const div = document.createElement('div');
+                div.className = "space-y-1.5 text-xs text-slate-300";
+                div.innerHTML = `
+                    <div class="flex justify-between items-center font-medium">
+                        <span class="font-bold text-white">${cat}</span>
+                        <span>${spent.toLocaleString()} / <span class="text-slate-500">${limit.toLocaleString()} UZS</span></span>
+                    </div>
+                    <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden border border-white/5">
+                        <div class="h-full ${progressColor} transition-all duration-500" style="width: ${pct}%"></div>
+                    </div>
+                `;
+                container.appendChild(div);
+            }
+        }
+
+        // Modal Action Logic
+        function openSetBudgetModal() {
+            playInteractionSound('click');
+            const container = document.getElementById('modal-inputs-container');
+            container.innerHTML = '';
+
+            for (let cat in budgetLimits) {
+                const div = document.createElement('div');
+                div.className = "space-y-1";
+                div.innerHTML = `
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wide">${cat}</label>
+                    <input type="number" id="mod-limit-${cat}" value="${budgetLimits[cat]}" class="w-full bg-slate-800 border border-white/10 rounded-xl py-2 px-3 text-sm text-white outline-none focus:border-emerald-500">
+                `;
+                container.appendChild(div);
+            }
+
+            const m = document.getElementById('budget-modal');
+            m.classList.remove('pointer-events-none');
+            m.classList.remove('opacity-0');
+        }
+
+        function closeBudgetModal() {
+            const m = document.getElementById('budget-modal');
+            m.classList.add('pointer-events-none');
+            m.classList.add('opacity-0');
+        }
+
+        function saveBudgetLimits() {
+            for (let cat in budgetLimits) {
+                const val = parseFloat(document.getElementById(`mod-limit-${cat}`).value);
+                if (!isNaN(val) && val >= 0) {
+                    budgetLimits[cat] = val;
+                }
+            }
+            localStorage.setItem('sarmoya_budgets', JSON.stringify(budgetLimits));
+            playInteractionSound('success');
+            closeBudgetModal();
+            recalculateFinances();
+            showToast("Muvaffaqiyatli", "Budjet limitlari yangilandi");
+        }
+
+        // Chart.js Data Visualizations Engines
+        function toggleChartType(type) {
+            currentChartType = type;
+            playInteractionSound('click');
+            
+            const btnBar = document.getElementById('btn-chart-bar');
+            const btnLine = document.getElementById('btn-chart-line');
+
+            if (type === 'bar') {
+                btnBar.className = "bg-emerald-500 text-slate-950 font-bold px-3 py-1.5 rounded-lg transition";
+                btnLine.className = "bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold px-3 py-1.5 rounded-lg transition";
+            } else {
+                btnLine.className = "bg-emerald-500 text-slate-950 font-bold px-3 py-1.5 rounded-lg transition";
+                btnBar.className = "bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold px-3 py-1.5 rounded-lg transition";
+            }
+            initCharts();
+        }
+
+        function initCharts() {
+            const textColor = isDarkMode ? '#94a3b8' : '#475569';
+            const gridColor = isDarkMode ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)';
+
+            // Data extraction logic
+            let incSum = 0, expSum = 0;
+            const categoryCapTotals = {};
+
+            transactions.forEach(t => {
+                if (t.type === 'income') incSum += t.amount;
+                else {
+                    expSum += t.amount;
+                    categoryCapTotals[t.category] = (categoryCapTotals[t.category] || 0) + t.amount;
+                }
+            });
+
+            // 1. Comparison Trend Analytics Chart
+            if (trendChartObj) trendChartObj.destroy();
+            const ctxTrend = document.getElementById('trendChart').getContext('2d');
+            trendChartObj = new Chart(ctxTrend, {
+                type: currentChartType,
+                data: {
+                    labels: currentLang === 'uz' ? ['Daromad', 'Xarajat'] : currentLang === 'ru' ? ['Доход', 'Расход'] : ['Income', 'Expense'],
+                    datasets: [{
+                        label: 'UZS',
+                        data: [incSum, expSum],
+                        backgroundColor: ['#10b981', '#f43f5e'],
+                        borderWidth: 0,
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: textColor } },
+                        y: { grid: { color: gridColor }, ticks: { color: textColor } }
+                    }
+                }
+            });
+
+            // 2. Breakdown Pie/Donut Chart
+            if (donutChartObj) donutChartObj.destroy();
+            const ctxDonut = document.getElementById('donutChart').getContext('2d');
+            const donutLabels = Object.keys(categoryCapTotals);
+            const donutData = Object.values(categoryCapTotals);
+
+            donutChartObj = new Chart(ctxDonut, {
+                type: 'doughnut',
+                data: {
+                    labels: donutLabels.length ? donutLabels : ['N/A'],
+                    datasets: [{
+                        data: donutData.length ? donutData : [1],
+                        backgroundColor: ['#f59e0b', '#10b981', '#3b82f6', '#ec4899', '#8b5cf6', '#64748b'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    cutout: '70%'
+                }
+            });
+        }
+
+        // Smart Reinvestment Compound Interest Simulator Math
+        function calculateSavingsSimulator() {
+            const target = parseFloat(document.getElementById('sim-target-amount').value) || 0;
+            const monthlySave = parseFloat(document.getElementById('sim-monthly-save').value) || 0;
+            const annualRate = parseFloat(document.getElementById('sim-annual-rate').value) || 0;
+
+            if (target <= 0 || monthlySave <= 0) return;
+
+            const monthlyRate = (annualRate / 100) / 12;
+            let currentCapital = 0;
+            let months = 0;
+            let totalInvested = 0;
+
+            const trackingPoints = [];
+            const labels = [];
+
+            // Prevent infinite loop crash guard checks
+            while (currentCapital < target && months < 360) {
+                months++;
+                // Compound formula standard accumulation calculation
+                if (monthlyRate > 0) {
+                    currentCapital = (currentCapital + monthlySave) * (1 + monthlyRate);
+                } else {
+                    currentCapital += monthlySave;
+                }
+                totalInvested += monthlySave;
+
+                if (months % 6 === 0 || currentCapital >= target) {
+                    trackingPoints.push(Math.round(currentCapital));
+                    labels.push(`${months}M`);
+                }
+            }
+
+            const netProfit = currentCapital - totalInvested;
+            const totalYears = (months / 12).toFixed(1);
+
+            // Populate calculations to UI elements
+            document.getElementById('sim-res-time').innerText = `${months} oy ( ~ ${totalYears} yil )`;
+            document.getElementById('sim-res-earned').innerText = Math.max(0, Math.round(netProfit)).toLocaleString() + " UZS";
+            document.getElementById('sim-res-total-val').innerText = Math.round(currentCapital).toLocaleString() + " UZS";
+
+            // Render Trajectory Simulator Chart
+            if (simChartObj) simChartObj.destroy();
+            const ctxSim = document.getElementById('simChart').getContext('2d');
+            simChartObj = new Chart(ctxSim, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: trackingPoints,
+                        borderColor: '#f59e0b',
+                        backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                        fill: true,
+                        tension: 0.3,
+                        pointRadius: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: '#64748b', fontSize: 9 } },
+                        y: { grid: { display: false }, ticks: { display: false } }
+                    }
+                }
+            });
+        }
+
+        // Standard CSV Data Exporter Engine
+        function exportTransactionsCSV() {
+            if (transactions.length === 0) {
+                showToast("Xatolik", "Eksport qilish uchun tranzaksiyalar mavjud emas", "warning");
+                return;
+            }
+
+            let csvContent = "data:text/csv;charset=utf-8,ID,Type,Amount,Category,Note,Date\n";
+            transactions.forEach(t => {
+                csvContent += `${t.id},${t.type},${t.amount},${t.category},"${t.note.replace(/"/g, '""')}",${t.date}\n`;
+            });
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `Sarmoya_Transactions_Export_2026.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Real-time Toast Component System
+        function showToast(title, message, style = 'success') {
+            const toast = document.getElementById('toast-notif');
+            document.getElementById('toast-title').innerText = title;
+            document.getElementById('toast-body').innerText = message;
+
+            // Change style attributes
+            if (style === 'warning') {
+                toast.classList.replace('border-emerald-500/30', 'border-rose-500/50');
+            } else {
+                toast.classList.replace('border-rose-500/50', 'border-emerald-500/30');
+            }
+
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            setTimeout(dismissToast, 4000);
+        }
+
+        function dismissToast() {
+            const toast = document.getElementById('toast-notif');
+            if (toast) {
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }
+        }
+    </script>
+</body>
+</html>
